@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 from typing import Dict, List, Iterable
 
 import ldap3
@@ -118,9 +119,13 @@ class Ldap:
             return {}
         e = ldap_connection.entries[0]
         def filetime_to_timedelta(value):
-            return int(abs(int(value)) / 10_000_000)
+            # Исправлено: если значение уже timedelta, возвращаем
+            if isinstance(value, timedelta):
+                return value
+            # Иначе конвертируем из FILETIME в timedelta
+            return timedelta(seconds=abs(int(value)) // 10_000_000)
         return {
-            "minPwdLength": int(e.minPwdLength.value),
+                        "minPwdLength": int(e.minPwdLength.value),
             "maxPwdAge_days": filetime_to_timedelta(e.maxPwdAge.value) // 86400,
             "minPwdAge_hours": filetime_to_timedelta(e.minPwdAge.value) // 3600,
             "pwdHistoryLength": int(e.pwdHistoryLength.value),
